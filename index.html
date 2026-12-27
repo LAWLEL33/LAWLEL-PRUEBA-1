@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAWLEL | Punto de Venta</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="monogram" id="brand-monogram">
+          <img
+            src="logo-lawlel.png"
+            alt="Logo LAWLEL"
+            class="brand-logo-img"
+            onerror="this.style.display='none'; document.getElementById('brand-logo-svg').style.display='block';"
+          />
+          <svg id="brand-logo-svg" class="brand-logo-svg" viewBox="0 0 100 100" aria-hidden="true">
+            <polygon points="50,6 94,50 50,94 6,50" fill="none" stroke="currentColor" stroke-width="5" />
+            <path d="M44 26 L44 62 L66 62 L62 68 L36 68 L36 26 Z" fill="currentColor" />
+            <path d="M56 26 L64 26 L64 54 L56 54 Z" fill="currentColor" opacity="0.7" />
+          </svg>
+        </div>
+        <div>
+          <h1>LAWLEL</h1>
+          <span>Plata .925 • POS</span>
+        </div>
+      </div>
+
+      <div class="role-box">
+        <label for="role-selector">Usuario</label>
+        <select id="role-selector"></select>
+        <button type="button" id="lock-admin-btn" class="btn-outline hidden">Bloquear Admin</button>
+      </div>
+    </div>
+
+    <nav class="tabs">
+      <button type="button" class="tab-btn active" data-tab="pos">Vender</button>
+      <button type="button" class="tab-btn" data-tab="sellers">Vendedores</button>
+      <button type="button" class="tab-btn" data-tab="catalog">Piezas</button>
+      <button type="button" class="tab-btn" data-tab="closure">Corte y Maletín</button>
+      <button type="button" class="tab-btn" data-tab="history">Historial</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- VENDER -->
+    <section id="tab-pos" class="tab-content active">
+      <div class="pos-layout">
+        <div class="card">
+          <h2>Seleccionar Pieza</h2>
+          <div id="pos-catalog" class="product-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <h2>Carrito</h2>
+            <button type="button" id="clear-cart-btn" class="btn-text">Vaciar</button>
+          </div>
+          <div id="cart-items" class="cart-list">
+            <p class="empty-msg">Agrega piezas para iniciar la venta.</p>
+          </div>
+
+          <div class="totals-box">
+            <span>Total a cobrar</span>
+            <strong id="cart-total">$0.00</strong>
+          </div>
+
+          <div id="seller-commission-box" class="commission-box hidden">
+            <span>Comisión estimada</span>
+            <strong id="estimated-commission">$0.00 (20%)</strong>
+          </div>
+
+          <div class="form-group">
+            <label for="customer-name">Cliente (opcional)</label>
+            <input type="text" id="customer-name" placeholder="Nombre del cliente" />
+          </div>
+
+          <div class="form-group">
+            <label>Método de pago</label>
+            <div class="payment-toggle">
+              <button type="button" class="pay-btn active" data-method="cash">Efectivo</button>
+              <button type="button" class="pay-btn" data-method="transfer">Transferencia</button>
+              <button type="button" class="pay-btn" data-method="card">Tarjeta</button>
+              <button type="button" class="pay-btn" data-method="layaway">Apartado</button>
+            </div>
+          </div>
+
+          <div id="cash-section" class="cash-box">
+            <div class="form-group">
+              <label for="amount-received">Monto recibido ($)</label>
+              <input type="number" id="amount-received" min="0" step="0.5" placeholder="Ej. 1000" />
+            </div>
+            <div class="change-row">
+              <span>Cambio a entregar</span>
+              <strong id="change-output">$0.00</strong>
+            </div>
+            <div id="change-breakdown" class="breakdown-mini"></div>
+            <p id="cash-warning" class="warning-msg hidden">El monto recibido es menor al total.</p>
+          </div>
+
+          <div id="card-fee-section" class="cash-box hidden">
+            <div class="form-group">
+              <label for="card-fee">Comisión terminal ($)</label>
+              <input type="number" id="card-fee" min="0" step="0.5" placeholder="0.00" />
+            </div>
+          </div>
+
+          <button type="button" id="checkout-btn" class="btn-primary">Cobrar y Generar Recibo PDF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VENDEDORES -->
+    <section id="tab-sellers" class="tab-content">
+      <div class="card">
+        <div class="row-between">
+          <h2>Ventas por Vendedor</h2>
+          <span id="sellers-grand-total" class="badge">$0.00</span>
+        </div>
+        <div id="sellers-summary-list" class="list-stack"></div>
+      </div>
+    </section>
+
+    <!-- CATÁLOGO -->
+    <section id="tab-catalog" class="tab-content">
+      <div class="card">
+        <form id="add-product-form">
+          <h2>Agregar Nueva Pieza (Bóveda)</h2>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="prod-sku">SKU</label>
+              <input type="text" id="prod-sku" placeholder="LAW-ANI-002" />
+            </div>
+            <div class="form-group">
+              <label for="prod-category">Categoría</label>
+              <select id="prod-category">
+                <option value="cadena">cadena</option>
+                <option value="esclava">esclava</option>
+                <option value="anillo">anillo</option>
+                <option value="broquel">broquel</option>
+                <option value="dije">dije</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="prod-name">Nombre de la pieza</label>
+            <input type="text" id="prod-name" placeholder="Ej. Anillo Solitario .925" required />
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label for="prod-weight">Peso (g)</label>
+              <input type="number" id="prod-weight" min="0" step="0.1" placeholder="4.2" />
+            </div>
+            <div class="form-group">
+              <label for="prod-cost">Costo ($)</label>
+              <input type="number" id="prod-cost" min="0" step="0.5" placeholder="160" />
+            </div>
+            <div class="form-group">
+              <label for="prod-markup">Markup</label>
+              <input type="number" id="prod-markup" min="1" step="0.05" value="2.25" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="prod-price">Precio de venta fijo ($) (opcional si usas markup)</label>
+            <input type="number" id="prod-price" min="0" step="0.5" placeholder="360" />
+          </div>
+
+          <button type="submit" class="btn-primary">Guardar Pieza</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Catálogo Maestro</h2>
+        <div id="catalog-list" class="list-stack"></div>
+      </div>
+    </section>
+
+    <!-- CORTE Y MALETÍN -->
+    <section id="tab-closure" class="tab-content">
+      <div id="admin-vault-panel" class="card hidden">
+        <h2>Editar los 3 Inventarios (Bóveda ↔ Desire / Cinthia / Caja Principal)</h2>
+        <form id="assign-form">
+          <div class="form-group">
+            <label for="assign-sku">Pieza</label>
+            <select id="assign-sku"></select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="assign-user">Inventario destino</label>
+              <select id="assign-user"></select>
+            </div>
+            <div class="form-group">
+              <label for="assign-qty">Cantidad</label>
+              <input type="number" id="assign-qty" min="1" value="1" required />
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Añadir al Inventario</button>
+        </form>
+      </div>
+
+      <div id="admin-all-inventories-panel" class="card hidden">
+        <h2>Resumen de los 3 Inventarios</h2>
+        <div id="admin-all-inventories"></div>
+      </div>
+
+      <div class="card">
+        <h2>Inventario de Ubicación Activa</h2>
+        <div id="bag-balances-list" class="list-stack"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-between">
+          <h2>Corte Dinámico del Turno</h2>
+          <button type="button" id="fill-expected-cash-btn" class="btn-outline">Copiar efectivo esperado</button>
+        </div>
+        <p id="shift-summary" class="shift-summary"></p>
+
+        <div class="cash-box">
+          <div class="row-between" style="margin-bottom:8px;">
+            <strong style="font-size:0.9rem;color:var(--silver);">Sugerencia de entrega (efectivo esperado)</strong>
+            <span id="expected-cash-total" class="badge">$0.00</span>
+          </div>
+          <div id="expected-cash-breakdown" class="denom-grid"></div>
+        </div>
+
+        <form id="closure-form">
+          <div class="cash-box">
+            <div class="row-between" style="margin-bottom:10px;">
+              <strong style="font-size:0.9rem;color:var(--gold);">Conteo físico de billetes y monedas</strong>
+              <span id="counted-breakdown-total" class="badge">$0.00</span>
+            </div>
+            <div id="denom-inputs" class="denom-inputs-grid"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="cash-counted">Efectivo contado total ($)</label>
+              <input type="number" id="cash-counted" min="0" step="0.5" required />
+            </div>
+            <div class="form-group">
+              <label for="missing-qty">Piezas faltantes</label>
+              <input type="number" id="missing-qty" min="0" value="0" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="closure-notes">Notas / incidencias</label>
+            <input type="text" id="closure-notes" placeholder="Opcional" />
+          </div>
+          <button type="submit" class="btn-primary">Registrar Corte</button>
+        </form>
+      </div>
+
+      <div id="admin-closures-panel" class="card hidden">
+        <h2>Cortes Registrados</h2>
+        <div id="closures-list" class="list-stack"></div>
+      </div>
+    </section>
+
+    <!-- HISTORIAL -->
+    <section id="tab-history" class="tab-content">
+      <div class="card">
+        <div class="row-between">
+          <h2>Ventas Realizadas</h2>
+          <span id="history-total" class="badge">$0.00</span>
+        </div>
+        <div id="history-list" class="list-stack">
+          <p class="empty-msg">Aún no hay ventas registradas.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="qr-hidden" style="display:none;"></div>
+  <script src="app.js"></script>
+</body>
+</html>
